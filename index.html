@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>spatialwave — 3D spatial audio simulator</title>
+  <meta name="description" content="spatialwave: place and move sounds around a 3D head and hear them in binaural (headphones) or stereo (speakers) spatial audio, right in your browser.">
+  <meta name="theme-color" content="#0a0d16">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>spatial<b>wave</b></span>
+    </div>
+
+    <div class="top-controls">
+      <button id="playBtn" class="btn primary" title="Play / stop (Space)">▶ Play</button>
+      <button id="recBtn" class="btn" title="Record the spatial mix to a file">● Rec</button>
+
+      <div class="seg" id="outputMode" role="group" aria-label="Output mode">
+        <button data-mode="HRTF" class="active" title="Binaural HRTF rendering, best with headphones">🎧 Headphones</button>
+        <button data-mode="equalpower" title="Stereo panning, for loudspeakers">🔊 Speakers</button>
+      </div>
+
+      <label class="ctl">Volume <input type="range" id="masterVol" min="0" max="1" step="0.01" value="0.8"></label>
+      <label class="ctl">Reverb <input type="range" id="reverb" min="0" max="1" step="0.01" value="0.15"></label>
+      <canvas id="meter" width="120" height="8" aria-hidden="true"></canvas>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel left">
+      <section>
+        <h2>Sounds <span class="count" id="count"></span></h2>
+        <ul id="sourceList" class="source-list"></ul>
+      </section>
+
+      <section>
+        <h2>Add sound</h2>
+        <div id="presetGrid" class="preset-grid"></div>
+        <label class="btn upload">
+          ⬆ Upload audio file…
+          <input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aac,.opus,.webm" multiple hidden>
+        </label>
+        <p class="hint">…or drop audio files anywhere on the page.</p>
+      </section>
+
+      <section>
+        <h2>Listener</h2>
+        <label class="field slider">
+          <span>Head turn</span><output id="yawOut">0°</output>
+          <input type="range" id="headYaw" min="-180" max="180" step="1" value="0">
+        </label>
+        <div class="row">
+          <button class="btn small" id="demoBtn">Load demo</button>
+          <button class="btn small danger" id="clearBtn">Clear all</button>
+        </div>
+      </section>
+    </aside>
+
+    <div class="stage" id="stage">
+      <div class="view-btns" role="group" aria-label="Camera view">
+        <button data-view="perspective" class="active">3D</button>
+        <button data-view="top">Top</button>
+        <button data-view="behind">Behind</button>
+        <button data-view="side">Side</button>
+      </div>
+      <button id="heightMode" class="btn small toggle" title="When on, dragging moves sounds up and down (same as holding Shift)">↕ Height drag</button>
+      <div class="help">
+        Drag a sound to move it · <kbd>Shift</kbd>+drag for height · drag empty space to orbit · scroll to zoom
+      </div>
+    </div>
+
+    <aside class="panel right" id="inspector"></aside>
+  </main>
+
+  <div id="splash" class="splash">
+    <div class="splash-card">
+      <img src="favicon.svg" alt="" width="72" height="72">
+      <h1>spatial<b>wave</b></h1>
+      <p>A 3D spatial audio simulator. Place sounds around the head, move them, and hear where they are.</p>
+      <p class="splash-q">How are you listening?</p>
+      <div class="splash-btns">
+        <button class="btn primary big" data-start="HRTF">🎧 Headphones <small>binaural, recommended</small></button>
+        <button class="btn big" data-start="equalpower">🔊 Speakers <small>stereo panning</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dropOverlay" class="drop-overlay"><div>Drop audio files to add them as sounds</div></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
