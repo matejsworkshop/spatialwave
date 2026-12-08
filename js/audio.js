@@ -109,6 +109,9 @@ export class AudioEngine {
   }
 }
 
+/** Fade time (s) when a sound starts or stops: short enough to be inaudible, long enough to avoid pops. */
+const FADE = 0.015;
+
 class Voice {
   constructor(engine) {
     const ctx = engine.ctx;
@@ -148,13 +151,21 @@ class Voice {
     s.buffer = this.buffer;
     s.loop = true;
     s.playbackRate.value = this.rate;
-    s.connect(this.gain);
+
+    // Each playback gets its own short fade-in. Joining a loop mid-waveform (or a loop whose
+    // first sample isn't zero) would otherwise jump straight from silence and make a pop.
+    const fade = this.ctx.createGain();
+    fade.gain.setValueAtTime(0, when);
+    fade.gain.linearRampToValueAtTime(1, when + FADE);
+    s.connect(fade).connect(this.gain);
+
     // Join the transport at the right point in the loop instead of starting from the top.
     const t0 = this.engine.transportStart;
     const elapsed = t0 == null ? 0 : Math.max(0, when - t0);
     const offset = (elapsed * this.rate) % this.buffer.duration;
     s.start(when, offset);
     this.src = s;
+    this.fade = fade;
   }
 
   /** Restarts the loop aligned to the transport (e.g. after a pitch change drifted it). */
@@ -166,9 +177,16 @@ class Voice {
 
   stop() {
     if (!this.src) return;
-    try { this.src.stop(); } catch { /* already stopped */ }
-    this.src.disconnect();
+    // Fade out before stopping, for the same reason as the fade-in: no hard cut, no pop.
+    const s = this.src, fade = this.fade;
+    const t = this.ctx.currentTime;
+    fade.gain.cancelScheduledValues(t);
+    fade.gain.setValueAtTime(fade.gain.value, t);
+    fade.gain.linearRampToValueAtTime(0, t + FADE);
+    try { s.stop(t + FADE + 0.005); } catch { /* already stopped */ }
+    s.onended = () => { s.disconnect(); fade.disconnect(); };
     this.src = null;
+    this.fade = null;
   }
 
   setGain(v) { this.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); }
@@ -207,9 +225,12 @@ class Voice {
 
   dispose() {
     this.stop();
-    this.gain.disconnect();
-    this.panner.disconnect();
     this.engine.voices.delete(this);
+    // Disconnect only after the fade-out has finished, otherwise the cut itself pops.
+    setTimeout(() => {
+      this.gain.disconnect();
+      this.panner.disconnect();
+    }, (FADE + 0.05) * 1000);
   }
 }
 
