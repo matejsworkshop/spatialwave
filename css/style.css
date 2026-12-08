@@ -83,6 +83,16 @@ kbd {
   font-size: 13px;
 }
 .ctl input { width: 100px; }
+.ctl[hidden] { display: none; }
+.ctl select {
+  max-width: 170px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 8px;
+  color: var(--text);
+  cursor: pointer;
+}
 
 #meter {
   width: 120px;

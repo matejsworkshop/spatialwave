@@ -477,6 +477,85 @@ $('#masterVol').addEventListener('input', (e) => engine.setMasterVolume(+e.targe
 $('#reverb').addEventListener('input', (e) => engine.setReverb(+e.target.value));
 engine.setReverb(+$('#reverb').value);
 
+// ---------- output device (Chrome / Edge) ----------
+
+const OUTPUT_KEY = 'spatialwave.outputDevice';
+const SHOW_NAMES = '__show-names';
+let currentOutput = 'default';
+
+/** Rebuilds the Output dropdown. Returns false if the selected device has disappeared. */
+async function refreshOutputs() {
+  const sel = $('#outputSelect');
+  let devices;
+  try { devices = await engine.listOutputs(); } catch { return true; }
+  const named = devices.some((d) => d.label);
+  const opts = [['default', 'System default']];
+  for (const d of devices) {
+    // Chrome adds "default" and "communications" aliases of real devices; the real ones are listed too.
+    if (!d.deviceId || d.deviceId === 'default' || d.deviceId === 'communications') continue;
+    opts.push([d.deviceId, d.label || `Output ${opts.length}`]);
+  }
+  if (!named) opts.push([SHOW_NAMES, 'Show device names…']);
+  const stillThere = opts.some(([id]) => id === currentOutput);
+  if (!stillThere) currentOutput = 'default';
+  sel.innerHTML = opts.map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
+  sel.value = currentOutput;
+  sel.title = sel.selectedOptions[0]?.textContent || '';
+  return stillThere;
+}
+
+async function selectOutput(id, { quiet = false } = {}) {
+  try {
+    await engine.setOutputDevice(id);
+    currentOutput = id;
+    localStorage.setItem(OUTPUT_KEY, id);
+    $('#outputSelect').value = id;
+    $('#outputSelect').title = $('#outputSelect').selectedOptions[0]?.textContent || '';
+    if (!quiet) toast(`Output: ${$('#outputSelect').selectedOptions[0]?.textContent}`);
+  } catch (err) {
+    console.warn('Could not switch output', err);
+    $('#outputSelect').value = currentOutput;
+    if (!quiet) toast("Couldn't switch to that output device.");
+  }
+}
+
+/** Browsers hide device names until the page has microphone permission. We ask once and
+ *  immediately stop the microphone: nothing is recorded, it only reveals the names. */
+async function showDeviceNames() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+  } catch {
+    toast('Without microphone permission the browser keeps device names hidden.');
+  }
+  await refreshOutputs();
+}
+
+if (engine.canSelectOutput) {
+  $('#outputWrap').hidden = false;
+  $('#outputSelect').addEventListener('change', (e) => {
+    if (e.target.value === SHOW_NAMES) {
+      e.target.value = currentOutput;
+      showDeviceNames();
+    } else {
+      selectOutput(e.target.value);
+    }
+  });
+  navigator.mediaDevices.addEventListener('devicechange', async () => {
+    if (!(await refreshOutputs())) {
+      await selectOutput('default', { quiet: true });
+      toast('Output device disconnected. Switched to the system default.');
+    }
+  });
+  refreshOutputs().then(() => {
+    const saved = localStorage.getItem(OUTPUT_KEY);
+    const sel = $('#outputSelect');
+    if (saved && saved !== 'default' && [...sel.options].some((o) => o.value === saved)) {
+      selectOutput(saved, { quiet: true });
+    }
+  });
+}
+
 $('#headYaw').addEventListener('input', (e) => {
   const deg = +e.target.value;
   engine.setListenerYaw(deg);

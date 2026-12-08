@@ -33,6 +33,10 @@
         <button data-mode="equalpower" title="Stereo panning, for loudspeakers">🔊 Speakers</button>
       </div>
 
+      <label class="ctl" id="outputWrap" hidden title="Where the sound plays">Output
+        <select id="outputSelect"></select>
+      </label>
+
       <label class="ctl">Volume <input type="range" id="masterVol" min="0" max="1" step="0.01" value="0.8"></label>
       <label class="ctl">Reverb <input type="range" id="reverb" min="0" max="1" step="0.01" value="0.15"></label>
       <canvas id="meter" width="120" height="8" aria-hidden="true"></canvas>

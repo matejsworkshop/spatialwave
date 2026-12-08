@@ -43,6 +43,22 @@ export class AudioEngine {
     this.setListenerYaw(0);
   }
 
+  /** True when the browser lets a page pick its audio output (Chrome / Edge 110+). */
+  get canSelectOutput() {
+    return typeof this.ctx.setSinkId === 'function' && !!navigator.mediaDevices?.enumerateDevices;
+  }
+
+  /** Audio output devices. Labels are empty until the page has had microphone permission. */
+  async listOutputs() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices.filter((d) => d.kind === 'audiooutput');
+  }
+
+  /** Sends all sound to a device; 'default' or '' = the system default output. */
+  async setOutputDevice(deviceId) {
+    await this.ctx.setSinkId(deviceId === 'default' ? '' : deviceId);
+  }
+
   resume() {
     return this.ctx.state === 'running' ? Promise.resolve() : this.ctx.resume();
   }
