@@ -25,6 +25,9 @@ html, body {
   overflow: hidden;
 }
 
+/* Top bar + workspace stacked; the top bar may grow to two rows on narrower windows. */
+body { display: flex; flex-direction: column; }
+
 button, input, select { font: inherit; color: inherit; }
 
 kbd {
@@ -38,11 +41,13 @@ kbd {
 
 /* ---------- Top bar ---------- */
 .topbar {
-  height: 58px;
+  min-height: 58px;
+  flex: none;
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 0 16px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--line);
   background: rgba(16, 21, 42, 0.85);
   backdrop-filter: blur(8px);
@@ -84,8 +89,11 @@ kbd {
 }
 .ctl input { width: 100px; }
 .ctl[hidden] { display: none; }
+.ctl select option { background: #151b33; color: #dbe2f3; }
 .ctl select {
-  max-width: 170px;
+  flex: none;
+  width: 170px;
+  min-width: 150px;
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -147,8 +155,8 @@ kbd {
 .layout {
   display: grid;
   grid-template-columns: 270px 1fr 300px;
-  height: calc(100vh - 58px);
-  height: calc(100dvh - 58px);
+  flex: 1;
+  min-height: 0;
 }
 
 .panel {
@@ -465,7 +473,7 @@ input[type="range"]::-moz-range-thumb {
   html, body { overflow: auto; }
   .topbar { height: auto; flex-wrap: wrap; padding: 10px 12px; gap: 10px; }
   .top-controls { justify-content: flex-start; }
-  .layout { display: flex; flex-direction: column; height: auto; }
+  .layout { display: flex; flex-direction: column; flex: none; height: auto; }
   .stage { order: -1; height: 60vh; height: 60svh; }
   .panel.left, .panel.right { border: 0; border-top: 1px solid var(--line); overflow: visible; }
   .help { display: none; }

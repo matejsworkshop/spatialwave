@@ -483,24 +483,37 @@ const OUTPUT_KEY = 'spatialwave.outputDevice';
 const SHOW_NAMES = '__show-names';
 let currentOutput = 'default';
 
-/** Rebuilds the Output dropdown. Returns false if the selected device has disappeared. */
-async function refreshOutputs() {
+function fillOutputSelect(opts) {
   const sel = $('#outputSelect');
-  let devices;
-  try { devices = await engine.listOutputs(); } catch { return true; }
-  const named = devices.some((d) => d.label);
+  if (!opts.some(([id]) => id === currentOutput)) currentOutput = 'default';
+  sel.innerHTML = opts.map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
+  sel.value = currentOutput;
+  sel.title = sel.selectedOptions[0]?.textContent || '';
+}
+
+/** Rebuilds the Output dropdown. Returns false if the selected device has disappeared.
+ *  The dropdown always keeps "System default", even if the device lookup fails or stalls. */
+async function refreshOutputs() {
   const opts = [['default', 'System default']];
+  let devices = [];
+  try {
+    devices = await Promise.race([
+      engine.listOutputs(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('device lookup timed out')), 3000)),
+    ]);
+  } catch (err) {
+    console.warn('Could not list audio outputs', err);
+  }
   for (const d of devices) {
     // Chrome adds "default" and "communications" aliases of real devices; the real ones are listed too.
     if (!d.deviceId || d.deviceId === 'default' || d.deviceId === 'communications') continue;
     opts.push([d.deviceId, d.label || `Output ${opts.length}`]);
   }
-  if (!named) opts.push([SHOW_NAMES, 'Show device names…']);
+  if (!devices.some((d) => d.label) && navigator.mediaDevices?.getUserMedia) {
+    opts.push([SHOW_NAMES, 'Show device names…']);
+  }
   const stillThere = opts.some(([id]) => id === currentOutput);
-  if (!stillThere) currentOutput = 'default';
-  sel.innerHTML = opts.map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
-  sel.value = currentOutput;
-  sel.title = sel.selectedOptions[0]?.textContent || '';
+  fillOutputSelect(opts);
   return stillThere;
 }
 
@@ -533,6 +546,7 @@ async function showDeviceNames() {
 
 if (engine.canSelectOutput) {
   $('#outputWrap').hidden = false;
+  fillOutputSelect([['default', 'System default'], [SHOW_NAMES, 'Show device names…']]); // usable right away
   $('#outputSelect').addEventListener('change', (e) => {
     if (e.target.value === SHOW_NAMES) {
       e.target.value = currentOutput;
